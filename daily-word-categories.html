@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Daily Word Categories</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0d0d0c;
+      --paper: #11100e;
+      --panel: #191815;
+      --line: #3b3933;
+      --line-soft: rgba(232, 226, 211, .14);
+      --text: #f1ecdf;
+      --muted: #aaa69b;
+      --tile-empty: #24221d;
+      --accent: #c9833f;
+      --win: #e7bd70;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { min-height: 100%; }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 50% -12rem, rgba(255,255,255,.07), transparent 30rem),
+        linear-gradient(180deg, #11100e 0%, #080807 100%);
+      overscroll-behavior: none;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .app {
+      width: min(100%, 430px);
+      min-height: 100svh;
+      margin: 0 auto;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .masthead {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding-top: 4px;
+    }
+
+    .eyebrow {
+      margin: 0 0 4px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.2;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 34px;
+      line-height: .96;
+      letter-spacing: 0;
+    }
+
+    .tagline {
+      margin: 8px 0 0;
+      max-width: 270px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .icon-button {
+      flex: 0 0 auto;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid rgba(241,236,223,.55);
+      background: transparent;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+    }
+
+    .score-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .score-box {
+      min-height: 62px;
+      padding: 10px 9px;
+      border: 1px solid var(--line-soft);
+      background: rgba(255,255,255,.015);
+    }
+
+    .score-box span {
+      display: block;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.2;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .score-box strong {
+      display: block;
+      margin-top: 5px;
+      font-size: 23px;
+      line-height: 1;
+      letter-spacing: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .daily-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 0;
+      border-top: 1px solid var(--line-soft);
+      border-bottom: 1px solid var(--line-soft);
+      color: #ded7c8;
+      font-size: 13px;
+      line-height: 1.25;
+    }
+
+    .daily-bar strong {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .board-wrap {
+      position: relative;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      width: 100%;
+      aspect-ratio: 1;
+      padding: 8px;
+      border: 1px solid var(--line);
+      background: #1c1b19;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .cell {
+      min-width: 0;
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      padding: 4px;
+      border: 1px solid rgba(255,255,255,.07);
+      background: var(--tile-empty);
+      color: #e8e2d3;
+      text-align: center;
+      transition: transform 130ms ease, background 130ms ease, color 130ms ease;
+    }
+
+    .cell.pop {
+      animation: pop 150ms ease-out;
+    }
+
+    .tile-value {
+      display: block;
+      font-weight: 800;
+      font-size: clamp(21px, 9vw, 36px);
+      line-height: .95;
+      letter-spacing: 0;
+    }
+
+    .tile-label {
+      display: block;
+      max-width: 100%;
+      margin-top: 6px;
+      color: rgba(255,255,255,.68);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 9px;
+      line-height: 1;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+    }
+
+    .v2 { background: #2f2c25; }
+    .v4 { background: #393225; }
+    .v8 { background: #594022; }
+    .v16 { background: #76502b; }
+    .v32 { background: #8a6236; }
+    .v64 { background: #a87b42; color: #15120d; }
+    .v128 { background: #b58d51; color: #15120d; }
+    .v256 { background: #c69d5d; color: #12100b; }
+    .v512 { background: #d2ad6b; color: #12100b; }
+    .v1024 { background: #deb96f; color: #11100b; }
+    .v2048 { background: var(--win); color: #11100b; }
+    .v4096, .v8192, .v16384 { background: #f1d28e; color: #11100b; }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      min-height: 44px;
+    }
+
+    .control {
+      min-width: 0;
+      height: 44px;
+      border: 1px solid var(--line-soft);
+      background: rgba(255,255,255,.015);
+      font-size: 13px;
+    }
+
+    .help {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .help strong {
+      color: #ddd5c4;
+    }
+
+    .direction-pad {
+      display: grid;
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(2, 44px);
+      justify-content: center;
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    .direction-pad button {
+      border: 1px solid var(--line-soft);
+      background: rgba(255,255,255,.02);
+      font-size: 18px;
+    }
+
+    .direction-pad .up { grid-column: 2; }
+    .direction-pad .left { grid-column: 1; grid-row: 2; }
+    .direction-pad .down { grid-column: 2; grid-row: 2; }
+    .direction-pad .right { grid-column: 3; grid-row: 2; }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: none;
+      place-items: center;
+      padding: 20px;
+      background: rgba(4,4,4,.56);
+      backdrop-filter: blur(4px);
+    }
+
+    .overlay.show {
+      display: grid;
+    }
+
+    .modal {
+      width: min(100%, 324px);
+      padding: 22px;
+      border: 1px solid rgba(241,236,223,.22);
+      background: rgba(13,13,12,.96);
+      box-shadow: 0 24px 80px rgba(0,0,0,.58);
+    }
+
+    .modal h2 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 33px;
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .modal p {
+      margin: 10px 0 18px;
+      color: #c6bdad;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .modal-actions button {
+      height: 42px;
+      border: 1px solid var(--line-soft);
+      background: transparent;
+    }
+
+    .modal-actions .primary {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+      font-weight: 700;
+    }
+
+    .sr {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(.94); }
+      100% { transform: scale(1); }
+    }
+
+    @media (max-width: 360px) {
+      .app { padding-left: 12px; padding-right: 12px; }
+      h1 { font-size: 30px; }
+      .score-box strong { font-size: 20px; }
+      .board { gap: 6px; padding: 6px; }
+    }
+
+    @media (min-width: 800px) {
+      .app {
+        min-height: auto;
+        margin-top: 24px;
+        margin-bottom: 24px;
+        border: 1px solid rgba(255,255,255,.1);
+        background: rgba(13,13,12,.72);
+        box-shadow: 0 28px 90px rgba(0,0,0,.38);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" aria-label="Daily Word Categories game">
+    <header class="masthead">
+      <div>
+        <p class="eyebrow">Daily 2048 · Word Categories</p>
+        <h1>Daily Word<br>Categories</h1>
+        <p class="tagline">Merge equal numbers. Category names are flavor; the rules are classic 2048.</p>
+      </div>
+      <button class="icon-button" id="menuButton" aria-label="Rules">☰</button>
+    </header>
+
+    <section class="score-row" aria-label="Scores">
+      <div class="score-box"><span>Score</span><strong id="score">0</strong></div>
+      <div class="score-box"><span>Best</span><strong id="best">0</strong></div>
+      <div class="score-box"><span>Moves</span><strong id="moves">0</strong></div>
+    </section>
+
+    <section class="daily-bar" aria-label="Daily puzzle details">
+      <span id="dateLabel">Today</span>
+      <span><strong>Goal</strong> 2048</span>
+    </section>
+
+    <section class="board-wrap">
+      <div class="board" id="board" role="grid" aria-label="4 by 4 2048 board"></div>
+    </section>
+
+    <section class="controls" aria-label="Game controls">
+      <button class="control" id="newGame">↺ New</button>
+      <button class="control" id="continueButton">Continue</button>
+      <button class="control" id="shareButton">Share</button>
+    </section>
+
+    <p class="help"><strong>How to play:</strong> swipe or use arrow keys. Equal numbers merge once per move. A new random number tile appears only after a valid move.</p>
+
+    <nav class="direction-pad" aria-label="Move buttons">
+      <button class="up" data-dir="up" aria-label="Move up">↑</button>
+      <button class="left" data-dir="left" aria-label="Move left">←</button>
+      <button class="down" data-dir="down" aria-label="Move down">↓</button>
+      <button class="right" data-dir="right" aria-label="Move right">→</button>
+    </nav>
+  </main>
+
+  <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <h2 id="modalTitle">2048</h2>
+      <p id="modalText">You reached the winning tile.</p>
+      <div class="modal-actions">
+        <button id="modalSecondary">Keep going</button>
+        <button class="primary" id="modalPrimary">New game</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="sr" id="status" aria-live="polite"></p>
+
+  <script>
+    const SIZE = 4;
+    const START_TILES = 2;
+    const WIN_TILE = 2048;
+    const BEST_KEY = "dwc-best-score";
+    const LABELS = {
+      2: "Food",
+      4: "Cities",
+      8: "Music",
+      16: "Nature",
+      32: "Film",
+      64: "Books",
+      128: "Archive",
+      256: "Culture",
+      512: "Arts",
+      1024: "Worlds",
+      2048: "Master"
+    };
+
+    const boardEl = document.getElementById("board");
+    const scoreEl = document.getElementById("score");
+    const bestEl = document.getElementById("best");
+    const movesEl = document.getElementById("moves");
+    const dateLabelEl = document.getElementById("dateLabel");
+    const overlayEl = document.getElementById("overlay");
+    const modalTitleEl = document.getElementById("modalTitle");
+    const modalTextEl = document.getElementById("modalText");
+    const modalPrimaryEl = document.getElementById("modalPrimary");
+    const modalSecondaryEl = document.getElementById("modalSecondary");
+    const statusEl = document.getElementById("status");
+
+    let grid = emptyGrid();
+    let score = 0;
+    let moves = 0;
+    let best = Number(localStorage.getItem(BEST_KEY) || 0);
+    let won = false;
+    let gameOver = false;
+    let lastAdded = null;
+
+    function emptyGrid() {
+      return Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
+    }
+
+    function formatNumber(value) {
+      return new Intl.NumberFormat("en-US").format(value);
+    }
+
+    function todayLabel() {
+      return new Intl.DateTimeFormat("en-US", {
+        weekday: "long",
+        month: "short",
+        day: "numeric"
+      }).format(new Date());
+    }
+
+    function randomEmptyCell() {
+      const empty = [];
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          if (grid[r][c] === 0) empty.push([r, c]);
+        }
+      }
+      if (!empty.length) return null;
+      return empty[Math.floor(Math.random() * empty.length)];
+    }
+
+    function addRandomTile() {
+      const cell = randomEmptyCell();
+      if (!cell) return false;
+      const [r, c] = cell;
+      grid[r][c] = Math.random() < 0.9 ? 2 : 4;
+      lastAdded = `${r}-${c}`;
+      return true;
+    }
+
+    function setupBoard() {
+      boardEl.innerHTML = "";
+      for (let i = 0; i < SIZE * SIZE; i++) {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.setAttribute("role", "gridcell");
+        boardEl.appendChild(cell);
+      }
+    }
+
+    function newGame() {
+      grid = emptyGrid();
+      score = 0;
+      moves = 0;
+      won = false;
+      gameOver = false;
+      lastAdded = null;
+      addRandomTile();
+      addRandomTile();
+      hideModal();
+      render();
+      announce("New game started with two random tiles.");
+    }
+
+    function render() {
+      const cells = [...boardEl.children];
+      grid.flat().forEach((value, index) => {
+        const r = Math.floor(index / SIZE);
+        const c = index % SIZE;
+        const cell = cells[index];
+        cell.className = "cell";
+        cell.innerHTML = "";
+        cell.setAttribute("aria-label", value ? `${value} ${LABELS[value] || "Category"}` : "Empty");
+        if (value) {
+          cell.classList.add(`v${Math.min(value, 16384)}`);
+          if (lastAdded === `${r}-${c}`) cell.classList.add("pop");
+          cell.innerHTML = `<span><strong class="tile-value">${value}</strong><span class="tile-label">${LABELS[value] || "Category"}</span></span>`;
+        }
+      });
+
+      scoreEl.textContent = formatNumber(score);
+      bestEl.textContent = formatNumber(best);
+      movesEl.textContent = formatNumber(moves);
+      dateLabelEl.textContent = todayLabel();
+    }
+
+    function mergeLine(line) {
+      const compacted = line.filter(Boolean);
+      const merged = [];
+      let gained = 0;
+
+      for (let i = 0; i < compacted.length; i++) {
+        if (compacted[i] === compacted[i + 1]) {
+          const nextValue = compacted[i] * 2;
+          merged.push(nextValue);
+          gained += nextValue;
+          i++;
+        } else {
+          merged.push(compacted[i]);
+        }
+      }
+
+      while (merged.length < SIZE) merged.push(0);
+      return { line: merged, gained };
+    }
+
+    function getLine(direction, index) {
+      if (direction === "left") return grid[index].slice();
+      if (direction === "right") return grid[index].slice().reverse();
+      const line = [];
+      for (let r = 0; r < SIZE; r++) line.push(grid[r][index]);
+      return direction === "down" ? line.reverse() : line;
+    }
+
+    function setLine(direction, index, line) {
+      const values = direction === "right" || direction === "down" ? line.slice().reverse() : line;
+      if (direction === "left" || direction === "right") {
+        grid[index] = values;
+      } else {
+        for (let r = 0; r < SIZE; r++) grid[r][index] = values[r];
+      }
+    }
+
+    function move(direction) {
+      if (gameOver) return;
+
+      const before = JSON.stringify(grid);
+      let gained = 0;
+      let reachedWin = false;
+
+      for (let i = 0; i < SIZE; i++) {
+        const result = mergeLine(getLine(direction, i));
+        gained += result.gained;
+        if (result.line.includes(WIN_TILE)) reachedWin = true;
+        setLine(direction, i, result.line);
+      }
+
+      if (JSON.stringify(grid) === before) {
+        announce("No tiles moved.");
+        return;
+      }
+
+      score += gained;
+      moves++;
+      if (score > best) {
+        best = score;
+        localStorage.setItem(BEST_KEY, String(best));
+      }
+      addRandomTile();
+      render();
+
+      if (reachedWin && !won) {
+        won = true;
+        showModal("2048", "You reached the winning tile. Keep playing or start a fresh daily run.", "New game", "Keep going");
+        announce("Victory. You reached 2048.");
+      } else if (!canMove()) {
+        gameOver = true;
+        showModal("Game Over", "No legal moves remain. Your daily score is saved.", "New game", "Close");
+        announce("Game over. No legal moves remain.");
+      } else {
+        announce(`Moved ${direction}.`);
+      }
+    }
+
+    function canMove() {
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const value = grid[r][c];
+          if (value === 0) return true;
+          if (r < SIZE - 1 && value === grid[r + 1][c]) return true;
+          if (c < SIZE - 1 && value === grid[r][c + 1]) return true;
+        }
+      }
+      return false;
+    }
+
+    function showModal(title, text, primary, secondary) {
+      modalTitleEl.textContent = title;
+      modalTextEl.textContent = text;
+      modalPrimaryEl.textContent = primary;
+      modalSecondaryEl.textContent = secondary;
+      overlayEl.classList.add("show");
+    }
+
+    function hideModal() {
+      overlayEl.classList.remove("show");
+    }
+
+    function announce(text) {
+      statusEl.textContent = text;
+    }
+
+    function shareScore() {
+      const text = `Daily Word Categories: ${formatNumber(score)} points in ${moves} moves.`;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(() => announce("Score copied to clipboard."));
+      } else {
+        announce(text);
+      }
+    }
+
+    document.getElementById("newGame").addEventListener("click", newGame);
+    document.getElementById("continueButton").addEventListener("click", hideModal);
+    document.getElementById("shareButton").addEventListener("click", shareScore);
+    document.getElementById("menuButton").addEventListener("click", () => {
+      showModal("Rules", "Swipe or use arrow keys. Equal numbers merge once per move. After a valid move, a new 2 or 4 tile appears. Reach 2048 to win.", "New game", "Close");
+    });
+    modalPrimaryEl.addEventListener("click", newGame);
+    modalSecondaryEl.addEventListener("click", hideModal);
+
+    document.querySelectorAll("[data-dir]").forEach(button => {
+      button.addEventListener("click", () => move(button.dataset.dir));
+    });
+
+    document.addEventListener("keydown", event => {
+      const map = {
+        ArrowUp: "up",
+        ArrowDown: "down",
+        ArrowLeft: "left",
+        ArrowRight: "right"
+      };
+      if (!map[event.key]) return;
+      event.preventDefault();
+      move(map[event.key]);
+    });
+
+    let touchStart = null;
+    boardEl.addEventListener("pointerdown", event => {
+      touchStart = { x: event.clientX, y: event.clientY };
+    });
+
+    boardEl.addEventListener("pointerup", event => {
+      if (!touchStart) return;
+      const dx = event.clientX - touchStart.x;
+      const dy = event.clientY - touchStart.y;
+      touchStart = null;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 28) return;
+      move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
+    });
+
+    setupBoard();
+    newGame();
+  </script>
+</body>
+</html>
