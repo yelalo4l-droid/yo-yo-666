@@ -6,3 +6,5 @@ dist/
 .env*.local
 *.log
 next-dev.*.log
+
+.vercel
