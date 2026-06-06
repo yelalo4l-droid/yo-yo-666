@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Daily Word Categories",
-  description: "A daily 2048-inspired word categories puzzle."
+  title: "YO-YO-666 Arcade",
+  description: "A compact matrix of daily browser games."
 };
 
 export const viewport: Viewport = {
